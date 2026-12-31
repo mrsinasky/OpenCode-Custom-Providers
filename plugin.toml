@@ -1,0 +1,10 @@
+id = "custom-providers"
+name = "Custom providers"
+version = "0.2.0"
+contract = "1.23"
+description = "Settings page to add, edit and delete OpenAI-compatible providers and choose which models OpenCode uses"
+entry = "gui/init.js"
+authors = ["Sina Asemani"]
+homepage = "https://github.com/mrsinasky/OpenCode-Custom-Providers"
+license = "MIT"
+capabilities = ["server-rpc"]

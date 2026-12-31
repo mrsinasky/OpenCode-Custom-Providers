@@ -1,8 +1,8 @@
 import { Plugin } from "@opencode/plugin"
 import { CustomProviders } from "./rpc"
-import { configInfo, listProviders, removeProvider, saveProvider } from "./config"
+import { configInfo, listProviders, removeProvider, saveProvider, setProviderEnabled } from "./config"
 import { discoverModels } from "./discovery"
-import type { ProviderFlavor, SaveInput } from "./types"
+import type { ProviderFlavor, SaveInput, SetEnabledInput } from "./types"
 
 function compact<T>(value: T): T {
   if (Array.isArray(value)) return value.map((item) => compact(item)) as T
@@ -46,6 +46,10 @@ export default Plugin.define({
         )
       },
       remove: async (input) => compact(await removeProvider((input as { id: string }).id)),
+      setEnabled: async (input) => {
+        const value = input as SetEnabledInput
+        return compact(await setProviderEnabled({ id: value.id, enabled: value.enabled }))
+      },
     })
   },
 })

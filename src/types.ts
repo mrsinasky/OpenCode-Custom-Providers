@@ -29,6 +29,7 @@ export interface ProviderEntry {
   package: string
   flavor: ProviderFlavor
   hasKey: boolean
+  enabled: boolean
   models: ModelSpec[]
 }
 
@@ -59,6 +60,11 @@ export interface SaveResult {
   ok: boolean
   error?: string
   path?: string
+}
+
+export interface SetEnabledInput {
+  id: string
+  enabled: boolean
 }
 
 export interface RemoveResult {

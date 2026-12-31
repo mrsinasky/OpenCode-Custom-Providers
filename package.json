@@ -1,48 +1,43 @@
 {
-  "name": "opencode-custom-providers",
-  "version": "0.1.0",
-  "description": "OpenCode Desktop plugin that adds, edits and removes OpenAI-compatible providers from a GUI.",
-  "license": "MIT",
-  "author": "Sina Asemani",
+  "name": "@mrsinasky/opencode-custom-providers",
+  "version": "2.0.0",
+  "description": "Desktop GUI plugin for OpenCode (2.6+): add, edit and delete OpenAI-compatible providers without hand-editing opencode.json. Bilingual EN/FA.",
+  "homepage": "https://github.com/mrsinasky/OpenCode-Custom-Providers",
   "repository": {
-  "type": "git",
-  "url": "git+https://github.com/mrsinasky/OpenCode-Custom-Providers.git"
-},
+    "type": "git",
+    "url": "git+https://github.com/mrsinasky/OpenCode-Custom-Providers.git"
+  },
+  "author": "Sina Asemani <sinanewtemp@gmail.com>",
+  "license": "MIT",
+  "keywords": [
+    "opencode",
+    "plugin",
+    "provider",
+    "openai-compatible",
+    "settings",
+    "desktop"
+  ],
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
     "./rpc": "./src/rpc.ts",
-    "./gui-experimental": "./dist/gui-experimental.cjs"
+    "./gui-experimental": "./plugin.toml"
   },
   "files": [
     "src",
-    "dist",
-    "README.md",
-    "LICENSE"
-  ],
-  "keywords": [
-    "opencode",
-    "opencode-plugin",
-    "opencode-desktop",
-    "provider",
-    "openai-compatible",
-    "anthropic",
-    "models"
+    "gui",
+    "locales",
+    "plugin.toml"
   ],
   "scripts": {
-    "build": "vite build",
-    "watch": "vite build --watch",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@opencode/plugin": "^2.2.5",
+    "@opencode/plugin": "2.6.7",
     "jsonc-parser": "^3.3.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
-    "solid-js": "^1.9.0",
-    "typescript": "^5.7.0",
-    "vite": "^7.0.0",
-    "vite-plugin-solid": "^2.11.0"
+    "typescript": "^5.7.0"
   }
 }

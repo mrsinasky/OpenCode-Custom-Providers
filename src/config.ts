@@ -11,6 +11,7 @@ import type {
   RemoveResult,
   SaveInput,
   SaveResult,
+  SetEnabledInput,
 } from "./types"
 
 type JsonRecord = Record<string, unknown>
@@ -162,6 +163,24 @@ function modelFromConfig(id: string, value: unknown, format: ConfigFormat): Mode
   }
 }
 
+// OpenCode has no per-provider "disabled" flag: a top-level policy entry is what turns a
+// provider off (`policies: [{action: "provider.use", resource: "<id>", effect: "deny"}]`).
+const PROVIDER_USE = "provider.use"
+
+function isProviderDeny(item: unknown, id: string): boolean {
+  const policy = record(item)
+  return (
+    policy !== undefined &&
+    policy.action === PROVIDER_USE &&
+    policy.effect === "deny" &&
+    policy.resource === id
+  )
+}
+
+function providerDenied(value: unknown, id: string): boolean {
+  return Array.isArray(value) && value.some((item) => isProviderDeny(item, id))
+}
+
 function readProviders(document: ConfigDocument): ProviderEntry[] {
   const map = providerMap(document)
   const result: ProviderEntry[] = []
@@ -181,6 +200,7 @@ function readProviders(document: ConfigDocument): ProviderEntry[] {
       package: pkg,
       flavor: flavorFromPackage(pkg),
       hasKey: !!key,
+      enabled: !providerDenied(document.value.policies, id),
       models: Object.entries(models)
         .filter(([, value]) => record(value) !== undefined)
         .map(([modelID, value]) => modelFromConfig(modelID, value, document.format)),
@@ -384,6 +404,16 @@ export async function saveProvider(input: SaveInput): Promise<SaveResult> {
       let next = editedDocument(document, pathParts, entry)
       if (renaming && previousID) {
         next = editedSource(next, format === "v1" ? ["provider", previousID] : ["providers", previousID], undefined)
+        // Renaming a disabled provider moves its deny policy to the new id; renaming an
+        // enabled one clears any stale deny left on the new id.
+        const policies = document.value.policies
+        if (Array.isArray(policies) && (providerDenied(policies, previousID) || providerDenied(policies, id))) {
+          const kept = policies.filter((item) => !isProviderDeny(item, previousID) && !isProviderDeny(item, id))
+          const updated: unknown[] = providerDenied(policies, previousID)
+            ? [...kept, { action: PROVIDER_USE, resource: id, effect: "deny" }]
+            : kept
+          next = editedSource(next, ["policies"], updated.length > 0 ? updated : undefined)
+        }
       }
       await backup(document.path)
       await mkdir(path.dirname(document.path), { recursive: true })
@@ -408,9 +438,49 @@ export async function removeProvider(id: string): Promise<RemoveResult> {
 
   const pathParts = document.format === "v1" ? ["provider", id] : ["providers", id]
   try {
-    const next = editedDocument(document, pathParts, undefined)
+    let next = editedDocument(document, pathParts, undefined)
+    // Drop a disable policy along with the provider so re-adding the same id starts enabled.
+    const policies = document.value.policies
+    if (Array.isArray(policies) && policies.some((item) => isProviderDeny(item, id))) {
+      const kept = policies.filter((item) => !isProviderDeny(item, id))
+      next = editedSource(next, ["policies"], kept.length > 0 ? kept : undefined)
+    }
     await backup(document.path)
     await writeAtomic(document.path, next)
+    return { ok: true, path: document.path }
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) }
+  }
+}
+
+export async function setProviderEnabled(input: SetEnabledInput): Promise<SaveResult> {
+  const id = input.id.trim()
+  if (!id) return { ok: false, error: "Provider ID is required." }
+
+  let document: ConfigDocument
+  try {
+    document = await readDocument()
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) }
+  }
+  if (!document.exists) return { ok: true, path: document.path }
+
+  const raw = document.value.policies
+  const current: unknown[] = Array.isArray(raw) ? raw : []
+  const denied = providerDenied(current, id)
+  if (input.enabled === !denied) return { ok: true, path: document.path }
+
+  const kept = current.filter((item) => !isProviderDeny(item, id))
+  const next: unknown[] = input.enabled
+    ? kept
+    : [...kept, { action: PROVIDER_USE, resource: id, effect: "deny" }]
+  const value = next.length > 0 ? next : undefined
+
+  try {
+    const updated = editedDocument(document, ["policies"], value)
+    await backup(document.path)
+    await mkdir(path.dirname(document.path), { recursive: true })
+    await writeAtomic(document.path, updated)
     return { ok: true, path: document.path }
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) }

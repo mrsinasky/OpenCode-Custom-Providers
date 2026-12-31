@@ -7,6 +7,7 @@ import type {
   RemoveResult,
   SaveInput,
   SaveResult,
+  SetEnabledInput,
 } from "./types"
 
 export interface CustomProvidersList {
@@ -32,6 +33,7 @@ export interface CustomProvidersClient {
   discover(input: DiscoverInput): Promise<DiscoverResult>
   save(input: SaveInput): Promise<SaveResult>
   remove(input: RemoveInput): Promise<RemoveResult>
+  setEnabled(input: SetEnabledInput): Promise<SaveResult>
 }
 
 const Empty = {
@@ -78,9 +80,10 @@ const Provider = {
     package: { type: "string" },
     flavor: { type: "string", enum: ["openai", "responses", "anthropic"] },
     hasKey: { type: "boolean" },
+    enabled: { type: "boolean" },
     models: { type: "array", items: Model },
   },
-  required: ["id", "name", "baseURL", "package", "flavor", "hasKey", "models"],
+  required: ["id", "name", "baseURL", "package", "flavor", "hasKey", "enabled", "models"],
   additionalProperties: false,
 } as const
 
@@ -165,6 +168,16 @@ const RemoveInput = {
   additionalProperties: false,
 } as const
 
+const SetEnabledInput = {
+  type: "object",
+  properties: {
+    id: { type: "string" },
+    enabled: { type: "boolean" },
+  },
+  required: ["id", "enabled"],
+  additionalProperties: false,
+} as const
+
 const RemoveOutput = {
   type: "object",
   properties: {
@@ -184,6 +197,7 @@ export const CustomProviders = Rpc.define({
     discover: { input: DiscoverInput, output: DiscoverOutput },
     save: { input: SaveInput, output: SaveOutput },
     remove: { input: RemoveInput, output: RemoveOutput },
+    setEnabled: { input: SetEnabledInput, output: SaveOutput },
   },
   events: {},
 })
